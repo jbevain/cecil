@@ -282,6 +282,49 @@ namespace Mono.Cecil.Tests {
 		}
 
 		[Test]
+		public void ModifiedVoidReturnMaxStack ()
+		{
+			// `void modreq (IsExternalInit)` is the return type C# gives every init-only setter.
+			AssertCallsLeaveStackEmpty (callee_module => new RequiredModifierType (CreateIsExternalInit (callee_module), callee_module.TypeSystem.Void));
+			AssertCallsLeaveStackEmpty (callee_module => new OptionalModifierType (CreateIsExternalInit (callee_module), callee_module.TypeSystem.Void));
+		}
+
+		static TypeReference CreateIsExternalInit (ModuleDefinition module)
+		{
+			var type = new TypeDefinition ("System.Runtime.CompilerServices", "IsExternalInit", TypeAttributes.NotPublic | TypeAttributes.Abstract | TypeAttributes.Sealed, module.TypeSystem.Object);
+			module.Types.Add (type);
+			return type;
+		}
+
+		static void AssertCallsLeaveStackEmpty (Func<ModuleDefinition, TypeReference> return_type)
+		{
+			using (var module = ModuleDefinition.CreateModule ("ModifiedVoidReturn", ModuleKind.Dll)) {
+				var type = new TypeDefinition ("", "Foo", TypeAttributes.Public | TypeAttributes.Abstract | TypeAttributes.Sealed, module.TypeSystem.Object);
+				module.Types.Add (type);
+
+				var callee = new MethodDefinition ("Callee", MethodAttributes.Public | MethodAttributes.Static, return_type (module));
+				callee.Body.GetILProcessor ().Emit (OpCodes.Ret);
+				type.Methods.Add (callee);
+
+				var caller = new MethodDefinition ("Caller", MethodAttributes.Public | MethodAttributes.Static, module.TypeSystem.Void);
+				// A local forces a fat header, which states the max stack.
+				caller.Body.Variables.Add (new VariableDefinition (module.TypeSystem.Int32));
+				var il = caller.Body.GetILProcessor ();
+				il.Emit (OpCodes.Call, callee);
+				il.Emit (OpCodes.Call, callee);
+				il.Emit (OpCodes.Ret);
+				type.Methods.Add (caller);
+
+				var stream = new System.IO.MemoryStream ();
+				module.Write (stream);
+				stream.Position = 0;
+
+				using (var read = ModuleDefinition.ReadModule (stream))
+					Assert.AreEqual (0, read.GetType ("Foo").GetMethod ("Caller").Body.MaxStackSize);
+			}
+		}
+
+		[Test]
 		public void BranchOutsideMethod ()
 		{
 			OnlyOnWindows (); // Mono's ilasm doesn't support branching outside of method
