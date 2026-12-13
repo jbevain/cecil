@@ -10,10 +10,12 @@ In the early 2010 I ended up creating a small company, SyntaxTree, that Microsof
 New alternatives have appeared and can be easily recommended:
 
 * System.Reflection.Metadata: a low-level library,
-* dnlib: a high-level,
+* dnlib: a high-level library,
 * AsmResolver: another high-level library.
 
-As of today Unity and the .NET maintain 
+I think Cecil's API remains the most elegant in most scenarios (even if it was incorrect in a few places).
+
+As of today Unity and the .NET team maintain their own forks of Cecil.
 
 These days my time is split between my work, my family, and other projects.
 
