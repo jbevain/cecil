@@ -1,6 +1,8 @@
 Cecil
 =====
 
+[Cecil has been archived](ARCHIVED.md)
+
 Mono.Cecil is a library to generate and inspect programs and libraries in the ECMA CIL form.
 
 To put it simply, you can use Cecil to:
