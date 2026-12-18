@@ -446,7 +446,7 @@ namespace Mono.Cecil.Cil {
 				if (instruction.opcode.Code == Code.Calli)
 					stack_size--;
 				// push return value
-				if (method.ReturnType.etype != ElementType.Void || instruction.opcode.Code == Code.Newobj)
+				if (!IsVoid (method.ReturnType) || instruction.opcode.Code == Code.Newobj)
 					stack_size++;
 				break;
 			}
@@ -455,6 +455,16 @@ namespace Mono.Cecil.Cil {
 				ComputePushDelta (instruction.opcode.StackBehaviourPush, ref stack_size);
 				break;
 			}
+		}
+
+		// A return type may carry custom modifiers, such as the modreq (IsExternalInit) of an
+		// init-only setter: `void modreq (...)` still pushes nothing.
+		static bool IsVoid (TypeReference type)
+		{
+			while (type is IModifierType modifier)
+				type = modifier.ElementType;
+
+			return type.etype == ElementType.Void;
 		}
 
 		static void ComputePopDelta (StackBehaviour pop_behavior, ref int stack_size)
